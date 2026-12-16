@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lantern Town — Spot the Difference</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,'Times New Roman',serif;background:radial-gradient(1200px 700px at 50% -10%,#fff3d6,#f3dfba 55%,#e7c793);color:#3b2a1a;min-height:100vh}
+.wrap{max-width:1560px;margin:0 auto;padding:18px 22px 22px}
+header{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+h1{margin:0;font-size:38px;letter-spacing:.5px}h1 span{color:#b33a2b}
+.sub{font-style:italic;color:#7a5c38;margin-top:2px}
+.hud{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pill{background:#fffaf0;border:2px solid #d9b77c;border-radius:999px;padding:8px 16px;font-size:18px;box-shadow:0 2px 0 #d9b77c}
+.pill b{color:#b33a2b;font-size:21px}
+button{font:inherit;font-size:17px;background:#b33a2b;color:#fff;border:0;border-radius:999px;padding:10px 20px;cursor:pointer;box-shadow:0 3px 0 #7e2418}
+button:hover{filter:brightness(1.08)}button:focus-visible{outline:3px solid #1f6f6b;outline-offset:2px}
+button.ghost{background:#fffaf0;color:#7e2418;border:2px solid #b33a2b;box-shadow:0 3px 0 #d9b77c}
+.bar{height:12px;background:#e8d2a8;border-radius:99px;margin:14px 0 4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e0a32e,#b33a2b);transition:width .4s}
+.status{min-height:28px;font-size:18px;color:#6b4a26}
+.boards{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+figure{margin:0;background:#fffaf0;padding:10px;border-radius:18px;border:2px solid #d9b77c;box-shadow:0 10px 28px rgba(90,55,10,.22)}
+figcaption{text-align:center;font-size:17px;letter-spacing:2px;text-transform:uppercase;color:#8a683c;padding:2px 0 8px}
+.board{position:relative;border-radius:12px;overflow:hidden;cursor:crosshair;line-height:0}
+.board svg{width:100%;height:auto;display:block}
+.board.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-7px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+.mark{position:absolute;width:11%;aspect-ratio:1;transform:translate(-50%,-50%);border:4px solid #e6392b;border-radius:50%;box-shadow:0 0 0 3px #fff8, inset 0 0 0 2px #fff8;pointer-events:none;animation:pop .35s}
+.mark::after{content:"✓";position:absolute;right:-14px;top:-18px;background:#e6392b;color:#fff;width:26px;height:26px;border-radius:50%;font-size:17px;line-height:26px;text-align:center;font-family:sans-serif}
+@keyframes pop{0%{scale:.4}70%{scale:1.18}100%{scale:1}}
+.hintring{position:absolute;width:15%;aspect-ratio:1;transform:translate(-50%,-50%);border:4px dashed #ffb703;border-radius:50%;pointer-events:none;animation:blink .5s 4 alternate}
+@keyframes blink{from{opacity:.25;scale:.9}to{opacity:1;scale:1.05}}
+.cross{position:absolute;width:44px;height:44px;transform:translate(-50%,-50%);pointer-events:none;display:none}
+.cross::before,.cross::after{content:"";position:absolute;background:#1f6f6b;box-shadow:0 0 0 2px #fff}
+.cross::before{left:50%;top:0;width:3px;height:100%}.cross::after{top:50%;left:0;height:3px;width:100%}
+footer{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px;font-size:16px;color:#6b4a26}
+.overlay{position:fixed;inset:0;background:rgba(59,35,10,.55);display:flex;align-items:center;justify-content:center;z-index:5}
+.card{background:#fffaf0;border:3px solid #d9b77c;border-radius:22px;max-width:640px;width:92%;padding:34px 40px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.card h2{margin:0 0 6px;font-size:36px}.card p{font-size:18px;line-height:1.55}
+.card .big{font-size:22px}.hidden{display:none!important}
+.dots{font-size:22px;letter-spacing:4px;color:#d9b77c}.dots .on{color:#b33a2b}
+@media(max-width:900px){.boards{grid-template-columns:1fr}h1{font-size:29px}}
+</style></head><body>
+<div class="wrap">
+<header><div><h1>🏮 Lantern Town <span>· Spot the Difference</span></h1><div class="sub" id="levelName">Level 1 — Dawn at the Tea House</div></div>
+<div class="hud">
+<div class="pill">Found <b id="found">0</b> / <span id="total">8</span></div>
+<div class="pill">Remaining <b id="remain">8</b></div>
+<div class="pill">⏱ <b id="time">0:00</b></div>
+<div class="pill">Misses <b id="miss">0</b></div>
+<button id="hintBtn">💡 Hint (<span id="hints">3</span>)</button>
+<button id="restartBtn" class="ghost">↺ Restart</button>
+</div></header>
+<div class="bar"><i id="prog"></i></div>
+<div class="status" id="status">Two pictures, almost identical. Click every difference you can find — in either picture.</div>
+<main class="boards">
+<figure><figcaption>Original</figcaption><div class="board" id="boardL" tabindex="0" aria-label="Original picture. Use arrow keys and Enter."></div></figure>
+<figure><figcaption>Spot the changes</figcaption><div class="board" id="boardR" tabindex="0" aria-label="Changed picture. Use arrow keys and Enter."></div></figure>
+</main>
+<footer><span class="dots" id="dots"></span><span>Mouse: click a difference &nbsp;·&nbsp; Keyboard: <b>← ↑ ↓ →</b> move the crosshair, <b>Enter</b> to mark, <b>H</b> hint, <b>1–3</b> jump to a level &nbsp;·&nbsp; A miss adds <b>+5s</b>.</span></footer>
+</div>
+
+<div class="overlay" id="startOv"><div class="card">
+<h2>🏮 Lantern Town</h2><p class="big"><b>Spot the Difference</b></p>
+<p>A quiet mountain tea town at dawn, dusk and night — but someone has been rearranging it. Each level hides <b>8–9 small changes</b> between the two pictures: a missing cat, a swapped sign, a lantern gone dark…</p>
+<p>🖱️ Click a difference in <b>either</b> picture to ring it.<br>⌨️ Or use arrow keys + Enter. &nbsp;💡 Stuck? You get 3 hints per level.<br>⚠️ Wrong clicks shake the picture and add 5 seconds.</p>
+<p>Three levels. No downloads, no network — just your eyes.</p>
+<button id="playBtn" style="font-size:21px;padding:13px 34px">▶ Start Level 1</button>
+</div></div>
+
+<div class="overlay hidden" id="doneOv"><div class="card">
+<h2 id="doneTitle">🎉 Level complete!</h2><p class="big" id="doneText"></p><p id="doneSub"></p>
+<button id="nextBtn" style="font-size:20px;padding:12px 30px">Next level →</button>
+<button id="againBtn" class="ghost" style="font-size:20px;padding:12px 24px">Play again</button>
+</div></div>
+
+<script>
+"use strict";
+/* Lantern Town — an original, fully offline spot-the-difference game.
+   Both pictures are drawn by the same SVG scene function; the right-hand
+   picture flips a handful of named features. Difference hit-areas are the
+   exact coordinates those features are drawn at. */
+const W=800,H=600;
+const LEVELS=[
+ {name:"Level 1 — Dawn at the Tea House",theme:0,diffs:[
+   {id:"cloud",x:648,y:92,label:"a cloud has drifted away"},
+   {id:"birds",x:196,y:108,label:"one bird left the flock"},
+   {id:"flag",x:416,y:208,label:"the tea-house flag changed colour"},
+   {id:"smoke",x:612,y:226,label:"the chimney stopped smoking"},
+   {id:"apples",x:118,y:318,label:"the apples vanished from the tree"},
+   {id:"cat",x:548,y:306,label:"the roof cat is gone"},
+   {id:"sign",x:408,y:368,label:"the shop sign was repainted"},
+   {id:"lantern",x:196,y:438,label:"a lantern went dark"}]},
+ {name:"Level 2 — Dusk on the River",theme:1,diffs:[
+   {id:"kite",x:150,y:120,label:"the kite disappeared"},
+   {id:"sun",x:668,y:128,label:"the sun sank lower"},
+   {id:"window",x:255,y:393,label:"a window lit up"},
+   {id:"umbrella",x:520,y:452,label:"the parasol changed colour"},
+   {id:"boat",x:628,y:512,label:"the boat lost its sail"},
+   {id:"flowers",x:96,y:486,label:"the flower bed lost its blooms"},
+   {id:"clock",x:408,y:262,label:"the tower clock tells a new time"},
+   {id:"dog",x:330,y:500,label:"the little dog wandered off"},
+   {id:"lantern2",x:700,y:400,label:"a riverside lantern appeared"}]},
+ {name:"Level 3 — Lanterns at Night",theme:2,diffs:[
+   {id:"moon",x:120,y:96,label:"the moon changed phase"},
+   {id:"star",x:560,y:84,label:"a bright star appeared"},
+   {id:"flag",x:416,y:208,label:"the flag changed colour"},
+   {id:"cat",x:548,y:306,label:"the roof cat is back"},
+   {id:"window2",x:560,y:380,label:"a window went dark"},
+   {id:"sign",x:408,y:368,label:"the shop sign was repainted"},
+   {id:"smoke",x:612,y:226,label:"smoke curls from the chimney"},
+   {id:"boat",x:628,y:512,label:"the boat raised its sail"},
+   {id:"lantern",x:196,y:438,label:"a lantern went dark"}]}
+];
+const THEMES=[
+ {sky:["#ffe9b8","#ffd28a","#ffb27d"],sun:"#ffdf6b",far:"#8fb996",mid:"#5d8a68",near:"#3e6b4f",roof:"#8a4b32",wall:"#fff2d8",wall2:"#f7dfba",water:"#7fc4bd",ground:"#79a86b"},
+ {sky:["#ffd9a0","#ff9e7d","#c86b8a"],sun:"#ff9d5c",far:"#7d7ba8",mid:"#54628c",near:"#37486b",roof:"#6e3a4a",wall:"#ffe8cf",wall2:"#f2cfae",water:"#5f8fb8",ground:"#5d7d63"},
+ {sky:["#1d2b53","#2c3e70","#46589a"],sun:"#f4ecd8",far:"#3a4a7a",mid:"#2c3a63",near:"#1f2c4d",roof:"#4a3350",wall:"#e8ddc4",wall2:"#d5c6a4",water:"#33507e",ground:"#2e4a3e"}
+];
+function scene(level,side){
+ const t=THEMES[level.theme], changed=new Set(side==="R"?level.diffs.map(d=>d.id):[]);
+ const has=id=>changed.has(id);
+ const win=(x,y,lit)=>`<rect x="${x}" y="${y}" width="34" height="42" rx="4" fill="${lit?"#ffd76e":"#4a5a72"}" stroke="#6b4a26" stroke-width="3"/><path d="M${x+17} ${y}v42M${x} ${y+21}h34" stroke="#6b4a26" stroke-width="2"/>`;
+ const lantern=(x,y,lit,c="#e6392b")=>`<line x1="${x}" y1="${y-34}" x2="${x}" y2="${y-16}" stroke="#5a3d1e" stroke-width="3"/><ellipse cx="${x}" cy="${y}" rx="17" ry="20" fill="${lit?c:"#8d8578"}" stroke="#7e2418" stroke-width="2"/>${lit?`<ellipse cx="${x}" cy="${y}" rx="26" ry="27" fill="#ffb703" opacity=".28"/>`:""}<path d="M${x-8} ${y-18}q8 36 0 36M${x+8} ${y-18}q-8 36 0 36" fill="none" stroke="#0003" stroke-width="2"/><line x1="${x}" y1="${y+20}" x2="${x}" y2="${y+32}" stroke="#e0a32e" stroke-width="3"/>`;
+ const tree=(x,y,s=1,apples=false)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-6 90 q4-50 0-84 l12 0 q-4 40 4 84z" fill="#6b4a26"/><circle cx="-34" cy="-6" r="34" fill="${t.near}"/><circle cx="34" cy="-8" r="36" fill="${t.mid}"/><circle cx="0" cy="-42" r="40" fill="${t.near}"/><circle cx="-16" cy="-30" r="26" fill="#ffffff22"/>${apples?[[ -38,-18],[18,-52],[42,-6],[-6,-8],[8,-28]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="7" fill="#e6392b" stroke="#a11" stroke-width="1"/>`).join(""):""}</g>`;
+ const house=(x,y,w,h,wall)=>`<g><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${wall}" stroke="#0002"/><path d="M${x-16} ${y+4} L${x+w/2} ${y-58} L${x+w+16} ${y+4} q-${w/2+16} -18 -${w+32} 0z" fill="${t.roof}"/><path d="M${x-16} ${y+4} L${x+w/2} ${y-58} L${x+w+16} ${y+4}" fill="none" stroke="#0003" stroke-width="3"/></g>`;
+ const bird=(x,y,s=1)=>`<path d="M${x-14*s} ${y} q7 ${-9*s} 14 0 q7 ${-9*s} 14 0" fill="none" stroke="#3b2a1a" stroke-width="${3*s}" stroke-linecap="round"/>`;
+ const cloud=(x,y,s=1)=>`<g fill="#ffffff" opacity=".92" transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="0" rx="52" ry="24"/><ellipse cx="-34" cy="8" rx="34" ry="18"/><ellipse cx="36" cy="8" rx="38" ry="19"/><ellipse cx="2" cy="-14" rx="34" ry="22"/></g>`;
+ let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Lantern Town illustration">
+ <defs><linearGradient id="sky${side}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.sky[0]}"/><stop offset=".55" stop-color="${t.sky[1]}"/><stop offset="1" stop-color="${t.sky[2]}"/></linearGradient></defs>
+ <rect width="800" height="600" fill="url(#sky${side})"/>`;
+ if(level.theme===2){ // stars
+   s+=[[60,60],[210,44],[330,80],[470,40],[640,150],[730,60],[390,130],[90,190],[700,210]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#fff" opacity=".9"/>`).join("");
+   if(has("star"))s+=`<path d="M560 62 l6 16 17 1 -13 11 4 17 -14-9 -14 9 4-17 -13-11 17-1z" fill="#ffe66d" stroke="#e0a32e"/>`;
+   s+=has("moon")?`<path d="M142 66 a34 34 0 1 0 0 60 a27 27 0 1 1 0-60z" fill="#f4ecd8"/>`:`<circle cx="120" cy="96" r="34" fill="#f4ecd8"/><circle cx="108" cy="86" r="7" fill="#ddd2b8"/><circle cx="132" cy="108" r="5" fill="#ddd2b8"/>`;
+ } else {
+   const sy=has("sun")?168:118;
+   s+=`<circle cx="668" cy="${sy}" r="58" fill="${t.sun}" opacity=".35"/><circle cx="668" cy="${sy}" r="40" fill="${t.sun}" stroke="#e0a32e" stroke-width="3"/>`;
+ }
+ if(!has("cloud"))s+=cloud(648,92,.95);
+ s+=cloud(330,74,.7)+cloud(90,150,.55);
+ if(level.theme!==2){
+   s+=bird(160,96)+bird(196,108,1.15)+bird(238,92,.85);
+   if(!has("birds"))s+=bird(206,140,.8);
+ }
+ if(level.theme===1&&!has("kite"))s+=`<g><path d="M150 84 l30 36 -30 36 -30-36z" fill="#e6392b"/><path d="M150 84 v72M120 120h60" stroke="#fff" stroke-width="3"/><path d="M150 156 q-14 34 8 58" fill="none" stroke="#3b2a1a" stroke-width="2" stroke-dasharray="5 5"/></g>`;
+ // mountains
+ s+=`<path d="M0 330 L150 170 L300 330 L430 200 L580 330 L700 220 L800 330 V600 H0z" fill="${t.far}" opacity=".75"/>
+ <path d="M120 206 L150 170 L184 208 L164 198 L148 212 L134 198z" fill="#ffffffcc"/>
+ <path d="M0 380 L190 250 L360 380 L540 262 L800 390 V600 H0z" fill="${t.mid}" opacity=".9"/>`;
+ // pagoda on hill
+ s+=`<g transform="translate(96 252)"><rect x="-16" y="0" width="32" height="78" fill="${t.wall2}"/><path d="M-34 6 L0-22 L34 6 q-34-10-68 0z" fill="${t.roof}"/><path d="M-28 38 L0 16 L28 38 q-28-8-56 0z" fill="${t.roof}"/><rect x="-7" y="42" width="14" height="20" fill="#ffd76e"/></g>`;
+ // ground + river
+ s+=`<rect y="430" width="800" height="170" fill="${t.ground}"/>
+ <path d="M0 512 Q220 486 430 512 T800 506 V600 H0z" fill="${t.water}"/>
+ <path d="M40 540 q40-10 80 0M300 558 q40-10 80 0M560 544 q40-10 80 0" stroke="#ffffff88" stroke-width="4" fill="none" stroke-linecap="round"/>
+ <path d="M250 512 q90-44 180 0" fill="none" stroke="#8a5a33" stroke-width="13"/><path d="M262 500v-22M318 486v-24M372 486v-24M418 500v-22M252 482q88-34 176 0" stroke="#8a5a33" stroke-width="6" fill="none"/>`;
+ // houses
+ s+=house(150,348,150,96,t.wall)+house(470,338,170,106,t.wall2)+house(648,362,128,82,t.wall);
+ s+=win(178,372,true)+win(238,372,has("window"))+win(500,366,true)+win(543,366,!has("window2"))+win(676,384,level.theme===2);
+ // main tea house
+ s+=`<g><rect x="322" y="318" width="172" height="126" fill="${t.wall}" stroke="#0002"/>
+ <path d="M300 322 L408 244 L516 322 q-108-26-216 0z" fill="${t.roof}"/><path d="M300 322 L408 244 L516 322" fill="none" stroke="#0003" stroke-width="4"/>
+ <rect x="386" y="382" width="46" height="62" rx="20" fill="#7a4a28"/><circle cx="422" cy="414" r="4" fill="#ffd76e"/>
+ ${win(340,352,true)}${win(446,352,true)}
+ <rect x="372" y="338" width="72" height="54" rx="6" fill="#fff8e6" stroke="#8a5a33" stroke-width="4"/>
+ <text x="408" y="379" text-anchor="middle" font-size="38" fill="#b33a2b" font-family="Georgia,serif">${has("sign")?"酒":"茶"}</text></g>`;
+ // clock on tea-house gable
+ s+=`<g><circle cx="408" cy="262" r="21" fill="#fff8e6" stroke="#8a5a33" stroke-width="4"/><path d="M408 262 L408 ${has("clock")?250:248} M408 262 L${has("clock")?396:419} ${has("clock")?270:268}" stroke="#3b2a1a" stroke-width="4" stroke-linecap="round"/><circle cx="408" cy="262" r="3.5" fill="#b33a2b"/></g>`;
+ // flag
+ s+=`<line x1="408" y1="244" x2="408" y2="196" stroke="#5a3d1e" stroke-width="5"/><path d="M408 196 q34 10 0 26z" fill="${has("flag")?"#1f8a84":"#e6392b"}"/>`;
+ // chimney + smoke (right house)
+ s+=`<rect x="600" y="262" width="24" height="44" fill="#9a6a4a"/>`;
+ if(has("smoke")!==(level.theme===0))s+=`<g fill="#ffffff" opacity=".85"><circle cx="612" cy="240" r="12"/><circle cx="624" cy="218" r="16"/><circle cx="642" cy="194" r="20"/></g>`;
+ // trees
+ s+=tree(118,318,1.05,!has("apples"))+tree(726,318,.9,false)+tree(286,402,.62,false);
+ // cat on right-house roof
+ const catHere = level.theme===2 ? has("cat") : !has("cat");
+ if(catHere)s+=`<g transform="translate(548 306)" fill="#333"><ellipse cx="0" cy="0" rx="20" ry="12"/><circle cx="17" cy="-10" r="10"/><path d="M10-18 l3-9 6 7M20-19 l6-7 2 10z"/><path d="M-18 0 q-20-4-16-22" fill="none" stroke="#333" stroke-width="6" stroke-linecap="round"/><circle cx="20" cy="-11" r="2" fill="#ffd76e"/></g>`;
+ // lanterns row
+ s+=lantern(196,438,!has("lantern"))+lantern(300,452,true,"#e0a32e")+lantern(516,452,true)+lantern(700,400,has("lantern2")||level.theme!==1,"#e0a32e");
+ // parasol + table
+ s+=`<g><line x1="520" y1="452" x2="520" y2="500" stroke="#5a3d1e" stroke-width="5"/><path d="M462 456 a58 34 0 0 1 116 0 q-14-12-29 0 q-14-12-29 0 q-15-12-29 0 q-15-12-29 0z" fill="${has("umbrella")?"#1f8a84":"#e6392b"}"/><ellipse cx="520" cy="502" rx="34" ry="8" fill="#8a5a33"/></g>`;
+ // flowers
+ s+=`<g>${[[66,492],[92,478],[118,494],[80,508],[108,510]].map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="9" fill="${has("flowers")?"#7fae72":["#ff7bac","#ffd166","#ff7bac","#c77dff","#ffd166"][i]}"/><circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="#fff3b0"/>`).join("")}</g>`;
+ // dog
+ if(!has("dog"))s+=`<g transform="translate(330 500)"><ellipse cx="0" cy="0" rx="24" ry="14" fill="#c98d54"/><circle cx="24" cy="-10" r="12" fill="#c98d54"/><path d="M18-20 q-4 14 4 18z" fill="#8a5a33"/><circle cx="28" cy="-12" r="2.5" fill="#222"/><path d="M-22-4 q-14-10-8-20" fill="none" stroke="#c98d54" stroke-width="6" stroke-linecap="round"/><path d="M-12 12v14M14 12v14" stroke="#8a5a33" stroke-width="6" stroke-linecap="round"/></g>`;
+ // boat
+ s+=`<g transform="translate(628 512)"><path d="M-52 18 h104 l-16 24 h-72z" fill="#8a5a33"/><line x1="0" y1="18" x2="0" y2="-46" stroke="#5a3d1e" stroke-width="5"/>${has("boat")?"":`<path d="M4-44 L4 12 L44 12z" fill="#fff8e6" stroke="#d9b77c"/>`}<circle cx="-24" cy="4" r="9" fill="#f2c49b"/><path d="M-34 14 q10-12 20 0z" fill="#1f6f6b"/></g>`;
+ // path + people silhouettes
+ s+=`<path d="M380 600 L402 446 L430 446 L470 600z" fill="#e8d2a8" opacity=".8"/>
+ <g transform="translate(238 470)"><circle cx="0" cy="-26" r="10" fill="#f2c49b"/><path d="M-11 22 q0-38 11-38 q11 0 11 38z" fill="#b33a2b"/></g>
+ <g transform="translate(604 462)"><circle cx="0" cy="-24" r="9" fill="#e8b088"/><path d="M-10 20 q0-34 10-34 q10 0 10 34z" fill="#1f6f6b"/></g>`;
+ s+=`</svg>`;return s;
+}
+let levelIdx=0,found=new Set(),misses=0,hints=3,seconds=0,timer=null,playing=false;
+let cursor={x:400,y:300,side:"L"};
+const $=id=>document.getElementById(id);
+const fmt=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+function render(){
+ const lv=LEVELS[levelIdx];
+ $("levelName").textContent=lv.name;
+ for(const [id,side] of [["boardL","L"],["boardR","R"]]){
+   const b=$(id);b.innerHTML=scene(lv,side);
+   for(const d of lv.diffs)if(found.has(d.id)){
+     const m=document.createElement("div");m.className="mark";
+     m.style.left=(d.x/W*100)+"%";m.style.top=(d.y/H*100)+"%";b.appendChild(m);}
+   const c=document.createElement("div");c.className="cross";c.id="cross"+side;
+   c.style.left=(cursor.x/W*100)+"%";c.style.top=(cursor.y/H*100)+"%";
+   c.style.display=(cursor.side===side&&document.activeElement===b)?"block":"none";
+   b.appendChild(c);
+ }
+ $("found").textContent=found.size;$("total").textContent=lv.diffs.length;
+ $("remain").textContent=lv.diffs.length-found.size;
+ $("miss").textContent=misses;$("hints").textContent=hints;$("time").textContent=fmt(seconds);
+ $("prog").style.width=(found.size/lv.diffs.length*100)+"%";
+ $("dots").innerHTML=LEVELS.map((_,i)=>`<span class="${i<=levelIdx?"on":""}">●</span>`).join("");
+}
+function startLevel(i){
+ levelIdx=i;found=new Set();misses=0;hints=3;seconds=0;playing=true;
+ $("startOv").classList.add("hidden");$("doneOv").classList.add("hidden");
+ $("status").textContent="Two pictures, almost identical. Click every difference you can find — in either picture.";
+ clearInterval(timer);timer=setInterval(()=>{if(playing){seconds++;$("time").textContent=fmt(seconds);}},1000);
+ render();
+}
+function guess(x,y,side){
+ if(!playing)return;
+ const lv=LEVELS[levelIdx];
+ const d=lv.diffs.find(d=>!found.has(d.id)&&Math.hypot(d.x-x,d.y-y)<=46);
+ if(d){found.add(d.id);render();
+   $("status").textContent=`✓ Found it — ${d.label}. ${lv.diffs.length-found.size} to go.`;
+   if(found.size===lv.diffs.length)complete();
+ }else{
+   const already=lv.diffs.some(d=>found.has(d.id)&&Math.hypot(d.x-x,d.y-y)<=46);
+   if(already){$("status").textContent="Already ringed that one — keep looking.";return;}
+   misses++;seconds+=5;render();
+   const b=$(side==="L"?"boardL":"boardR");b.classList.remove("shake");void b.offsetWidth;b.classList.add("shake");
+   $("status").textContent="✗ Not there — +5 seconds. Look again…";
+ }
+}
+function complete(){
+ playing=false;clearInterval(timer);
+ const last=levelIdx===LEVELS.length-1;
+ $("doneTitle").textContent=last?"🏆 Town restored!":"🎉 Level complete!";
+ $("doneText").textContent=`All ${LEVELS[levelIdx].diffs.length} differences found in ${fmt(seconds)} with ${misses} miss${misses===1?"":"es"}.`;
+ $("doneSub").textContent=last?"You spotted every change across dawn, dusk and night. The lanterns can glow in peace.":"The town shifts again as the light changes…";
+ $("nextBtn").textContent=last?"↺ Play from Level 1":"Next level →";
+ $("doneOv").classList.remove("hidden");
+}
+function hint(){
+ if(!playing||hints<=0){if(hints<=0)$("status").textContent="No hints left this level — trust your eyes.";return;}
+ const left=LEVELS[levelIdx].diffs.filter(d=>!found.has(d.id));
+ if(!left.length)return;
+ hints--;const d=left[Math.floor(Math.random()*left.length)];render();
+ for(const id of ["boardL","boardR"]){const r=document.createElement("div");r.className="hintring";
+   r.style.left=(d.x/W*100)+"%";r.style.top=(d.y/H*100)+"%";$(id).appendChild(r);
+   setTimeout(()=>r.remove(),2100);}
+ $("status").textContent="💡 Something changed inside the golden ring…";
+}
+for(const [id,side] of [["boardL","L"],["boardR","R"]]){
+ const b=$(id);
+ b.addEventListener("click",e=>{const r=b.getBoundingClientRect();
+   guess((e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H,side);});
+ b.addEventListener("focus",()=>{cursor.side=side;render();});
+ b.addEventListener("keydown",e=>{
+   const step=e.shiftKey?8:28;let used=true;
+   if(e.key==="ArrowLeft")cursor.x=Math.max(0,cursor.x-step);
+   else if(e.key==="ArrowRight")cursor.x=Math.min(W,cursor.x+step);
+   else if(e.key==="ArrowUp")cursor.y=Math.max(0,cursor.y-step);
+   else if(e.key==="ArrowDown")cursor.y=Math.min(H,cursor.y+step);
+   else if(e.key==="Enter"||e.key===" "){cursor.side=side;guess(cursor.x,cursor.y,side);}
+   else used=false;
+   if(used){e.preventDefault();cursor.side=side;render();}
+ });
+}
+document.addEventListener("keydown",e=>{
+ if(e.key==="h"||e.key==="H")hint();
+ if(["1","2","3"].includes(e.key))startLevel(+e.key-1);
+});
+$("playBtn").onclick=()=>startLevel(0);
+$("restartBtn").onclick=()=>startLevel(levelIdx);
+$("hintBtn").onclick=hint;
+$("nextBtn").onclick=()=>startLevel((levelIdx+1)%LEVELS.length);
+$("againBtn").onclick=()=>startLevel(levelIdx);
+/* Screenshot / self-test hooks (offline, no effect in normal play):
+   #shot-start | #shot-play | #shot-level2 | #shot-done | #test          */
+const hash=location.hash;
+if(hash.startsWith("#shot")||hash==="#test"){
+  const lv=hash==="#shot-level2"?1:0;startLevel(lv);
+  if(hash==="#shot-start"){$("startOv").classList.remove("hidden");playing=false;}
+  if(hash==="#shot-play"||hash==="#shot-level2"){
+    LEVELS[lv].diffs.slice(0,hash==="#shot-play"?3:4).forEach(d=>found.add(d.id));
+    seconds=hash==="#shot-play"?47:83;misses=1;hints=2;render();
+    $("status").textContent=`✓ Found it — ${LEVELS[lv].diffs[2].label}. ${LEVELS[lv].diffs.length-found.size} to go.`;
+  }
+  if(hash==="#shot-done"){LEVELS[0].diffs.forEach(d=>found.add(d.id));seconds=96;misses=2;render();complete();}
+  clearInterval(timer);
+}
+if(hash==="#test"){
+  startLevel(0);const out=[];
+  const d0=LEVELS[0].diffs[0];guess(d0.x,d0.y,"R");
+  out.push("hit:"+(found.size===1&&String($("remain").textContent)==="7"));
+  guess(400,580,"L");out.push("miss:"+(misses===1&&seconds>=5));
+  guess(d0.x,d0.y,"L");out.push("already:"+(misses===1));
+  LEVELS[0].diffs.slice(1).forEach(d=>guess(d.x,d.y,"L"));
+  out.push("complete:"+(!$("doneOv").classList.contains("hidden")));
+  startLevel(1);out.push("level2:"+(LEVELS[1].diffs.length===9&&String($("remain").textContent)==="9"));
+  startLevel(2);out.push("level3:"+(LEVELS[2].diffs.length===9));
+  document.title="TEST "+out.join(" ");
+  const p=document.createElement("pre");p.id="testout";p.textContent=out.join("\n");document.body.appendChild(p);
+}
+render();
+</script></body></html>
